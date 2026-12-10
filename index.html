@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>딜레마 탐험대 · 관계 속에서 나를 알아가는 시간</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#0f1226;--panel:#1a1f3d;--panel2:#232a52;--line:#313a6e;--text:#eef0ff;--muted:#9aa3d6;
+  --A:#ff5d73;--B:#3d9bff;--C:#22b97a;--D:#f29d0a;--accent:#8b7bff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100%}
+body{background:radial-gradient(1200px 600px at 10% -10%,#2a2470 0%,transparent 60%),radial-gradient(900px 500px at 110% 110%,#173d5c 0%,transparent 60%),var(--bg);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:0}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.sub{color:var(--muted);margin-top:6px;line-height:1.6}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.btn{background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:14px 20px;border-radius:14px;transition:transform .1s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{filter:grayscale(1) brightness(.5);cursor:not-allowed}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line)}
+.btn.sm{font-size:14px;padding:7px 12px;border-radius:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+input[type=text],textarea{width:100%;font-family:inherit;font-size:19px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:#0c0f22;color:var(--text);outline:none}
+textarea{font-size:16px;margin-top:10px;resize:vertical;line-height:1.5}
+input[type=text]:focus,textarea:focus{border-color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px}
+.tag{display:inline-block;padding:5px 13px;border-radius:999px;font-weight:700;background:var(--panel2);border:1px solid var(--line);font-size:14px}
+.tag.hl{background:var(--accent);border-color:var(--accent)}
+.banner{background:#3a2d00;border:1px solid #806400;color:#ffe08a;padding:8px 14px;border-radius:12px;font-size:13px;line-height:1.5;margin-bottom:10px}
+.muted{color:var(--muted)}
+.center{text-align:center}
+.note{font-size:13px;color:var(--muted);line-height:1.6;margin-top:14px;text-align:center}
+.fade{animation:fade .4s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.choose{display:grid;gap:14px;margin-top:24px}
+.choose button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;color:var(--text);line-height:1.5}
+.choose button b{display:block;font-size:21px;margin-bottom:4px}
+.cats{display:grid;gap:10px;margin:14px 0}
+.cats label{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);padding:13px;border-radius:14px;font-weight:600}
+.cats input{width:20px;height:20px;accent-color:var(--accent)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;z-index:50}
+.L{flex:none;display:grid;place-items:center;font-weight:900;border-radius:.3em;background:rgba(0,0,0,.22);color:#fff}
+.oA{background:var(--A)}.oB{background:var(--B)}.oC{background:var(--C)}.oD{background:var(--D)}
+.bar{position:relative;background:var(--panel2);border-radius:10px;overflow:hidden}
+.bar>i{position:absolute;inset:0 auto 0 0;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1);border-radius:10px}
+.tchip{display:inline-flex;align-items:center;gap:4px;font-weight:700;padding:.2em .7em;border-radius:999px;color:#111;margin:0 .3em .3em 0;font-size:14px}
+
+/* ===== 전자칠판 슬라이드 (멀리서도 보이는 큰 글씨) ===== */
+.board{height:100vh;display:flex;flex-direction:column;padding:1.6vh 2.6vw 2vh}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+.code{font-weight:800;font-size:18px;background:var(--panel2);padding:4px 12px;border-radius:10px;border:1px solid var(--line);letter-spacing:3px}
+.slidebar{height:5px;background:var(--panel2);border-radius:9px;margin:1.2vh 0 1.6vh;overflow:hidden}
+.slidebar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#3dd6ff);transition:width .4s}
+.slide{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.nav{display:flex;align-items:center;gap:12px;padding-top:1.6vh}
+.nav .btn.big{font-size:min(2vw,3.4vh);padding:1.6vh 2.6vw;border-radius:18px}
+.nav .btn.ghost{font-size:min(1.4vw,2.4vh)}
+.reveal-btn{background:linear-gradient(90deg,#ff7aa8,#ffb547);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,150,120,.6)}50%{box-shadow:0 0 0 14px rgba(255,150,120,0)}}
+.s-kicker{font-size:min(1.6vw,2.8vh);color:var(--accent);font-weight:800;letter-spacing:2px}
+.s-title{font-size:min(3.8vw,6.4vh);font-weight:900;letter-spacing:-1px;line-height:1.25;word-break:keep-all}
+.s-text{font-size:min(2.55vw,4.5vh);line-height:1.7;word-break:keep-all}
+.s-text p+p{margin-top:1.4vh}
+.story{margin-top:2.6vh;background:rgba(255,255,255,.04);border-left:.5vw solid var(--accent);padding:2.4vh 2.4vw;border-radius:0 24px 24px 0}
+.s-q{font-size:min(2.3vw,4vh);line-height:1.4;margin-bottom:2.2vh;word-break:keep-all}
+.opts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.8vh 1.4vw}
+.opt{display:flex;gap:1.2vw;align-items:center;padding:2vh 1.6vw;border-radius:22px;color:#fff;font-size:min(2.4vw,4.2vh);font-weight:800;line-height:1.35;word-break:keep-all}
+.opt .L{width:min(4.4vw,7.6vh);height:min(4.4vw,7.6vh);font-size:min(2.6vw,4.4vh)}
+.respond{display:flex;align-items:center;gap:2vw;margin-top:2vh;font-size:min(2.2vw,3.8vh);font-weight:700}
+.progress{height:2.4vh;background:var(--panel2);border-radius:99px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#3dd6ff);width:0;transition:width .4s}
+.results{flex:1;display:grid;gap:1.8vh;align-content:center}
+.res{display:flex;align-items:center;gap:1.4vw}
+.res .L{width:min(4.4vw,7.6vh);height:min(4.4vw,7.6vh);font-size:min(2.6vw,4.4vh)}
+.res-t{font-size:min(2vw,3.5vh);font-weight:700;margin-bottom:.8vh;word-break:keep-all}
+.res .bar{height:5vh}
+.pct{width:min(12vw,20vh);text-align:right;font-size:min(3.4vw,6vh);font-weight:900;line-height:1}
+.pct small{display:block;font-size:.42em;color:var(--muted);font-weight:700;margin-top:.4vh}
+.hint{font-size:min(1.9vw,3.3vh);color:#ffd27a;margin-top:2vh;font-weight:700}
+.explain{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.6vh 1.2vw}
+.ex{background:var(--panel);border:3px solid;border-radius:22px;padding:1.8vh 1.4vw;display:flex;flex-direction:column}
+.ex-h{display:flex;gap:.8vw;align-items:center}
+.ex-h .L{width:min(3.2vw,5.6vh);height:min(3.2vw,5.6vh);font-size:min(1.9vw,3.3vh)}
+.ex-t{font-size:min(1.55vw,2.7vh);font-weight:700;color:#cfd3ff;flex:1;line-height:1.35;word-break:keep-all}
+.ex-n{font-size:min(1.8vw,3.2vh);font-weight:900}
+.ex-chips{margin:1.2vh 0 .6vh}
+.ex-chips .tchip{font-size:min(1.25vw,2.2vh)}
+.ex-f{font-size:min(2.05vw,3.6vh);line-height:1.5;font-weight:600;word-break:keep-all}
+.talk{flex:1;display:grid;grid-template-rows:auto 1fr;gap:2.4vh}
+.tk{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:2.6vh 2.4vw}
+.tk.ask{border:3px solid var(--accent);background:linear-gradient(135deg,#2b2466,#1a1f3d);display:flex;flex-direction:column;justify-content:center}
+.tk-l{font-size:min(1.8vw,3.1vh);font-weight:800;color:var(--muted);margin-bottom:1.2vh}
+.tk-x{font-size:min(2.25vw,3.9vh);line-height:1.6;word-break:keep-all}
+.tk-x.big{font-size:min(3.3vw,5.8vh);font-weight:900;line-height:1.45}
+.lobby{flex:1;display:grid;grid-template-columns:auto 1fr;gap:3vw;align-items:center}
+#qr{background:#fff;padding:16px;border-radius:18px;display:inline-block}
+#qr img,#qr canvas,#qr2 img{display:block}
+.bigcode{font-size:min(5vw,8vh);font-weight:900;letter-spacing:.2em;margin-top:1vh}
+.players{display:flex;flex-wrap:wrap;gap:10px;margin-top:3vh;max-height:34vh;overflow:auto}
+.players .chip{font-size:min(1.5vw,2.6vh);padding:.5em 1em;animation:pop .35s}
+.classdist{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8vh 1.4vw;margin-top:2.4vh}
+.classdist .card{text-align:center;padding:2vh 1vw}
+.classdist .em{font-size:min(4vw,7vh)}
+.classdist .cn{font-size:min(1.9vw,3.3vh);font-weight:800}
+.classdist .n{font-size:min(3.4vw,6vh);font-weight:900}
+.classdist .cs{font-size:min(1.2vw,2.1vh)}
+
+/* ===== 학생 휴대폰 ===== */
+.stxt{font-size:17px;line-height:1.75;word-break:keep-all}
+.stxt p+p{margin-top:10px}
+.sq{font-size:21px;font-weight:800;margin:16px 0 12px}
+.sopts{display:grid;gap:11px}
+.sopt{display:flex;gap:12px;align-items:center;text-align:left;padding:15px;border-radius:16px;color:#fff;font-size:17px;font-weight:700;line-height:1.4;border:3px solid transparent;word-break:keep-all;width:100%}
+.sopt .L{width:38px;height:38px;font-size:20px}
+.sopt.sel{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+.sopts.chosen .sopt:not(.sel){opacity:.42}
+.feedback{animation:pop .45s}
+.myType{font-size:64px;text-align:center;animation:pop .6s}
+.tbar{display:grid;grid-template-columns:130px 1fr 44px;gap:8px;align-items:center;margin:8px 0;font-size:14px;font-weight:600}
+.tbar .bar{height:14px}
+.ctx{display:grid;gap:8px;margin-top:10px}
+.ctx div{background:var(--panel2);border-radius:12px;padding:12px;line-height:1.55;font-size:15px;word-break:keep-all}
+details summary{cursor:pointer}
+.savebar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.savebar .btn{font-size:15px;padding:12px 8px;background:linear-gradient(90deg,#8b7bff,#5aa8ff)}
+/* 저장용 리포트 (화면 밖에서 그려 그림/PDF로 변환) */
+.xport{position:fixed;left:-10000px;top:0;width:720px;background:#fff;color:#1d2140;padding:28px;font-size:16px;line-height:1.6;word-break:keep-all}
+.xport p{margin-top:4px}
+.xhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #8b7bff;padding-bottom:10px;margin-bottom:16px}
+.xt{font-size:22px;font-weight:900}.xm{color:#666;font-size:15px}
+.xtype{display:flex;gap:18px;border:3px solid;border-radius:18px;padding:18px;margin-bottom:14px}
+.xe{font-size:60px;line-height:1}.xn{font-size:26px;font-weight:900}.xs{color:#555;font-size:14px;margin-bottom:6px}
+.xbox{background:#f4f5fb;border-radius:16px;padding:16px;margin-bottom:14px}
+.xh{font-weight:800;font-size:17px;margin-bottom:6px}
+.xbar{display:grid;grid-template-columns:170px 1fr 48px;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.xbar>div{height:12px;background:#e3e5f3;border-radius:9px;overflow:hidden}.xbar i{display:block;height:100%}
+.xsec{font-size:20px;font-weight:900;margin:22px 0 10px}
+.xq{border:1px solid #dfe2f2;border-radius:14px;padding:14px 16px;margin-bottom:10px;font-size:15px}
+.xqh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.xno{width:26px;height:26px;border-radius:50%;background:#ebe8ff;color:#5b4bd6;display:inline-grid;place-items:center;font-size:13px;flex:none}
+.xl{margin-left:auto;width:28px;height:28px;border-radius:8px;color:#fff;display:grid;place-items:center;font-weight:900}
+.xmiss{margin-left:auto;color:#999;font-size:13px}
+.xc{background:#f4f5fb;border-radius:10px;padding:8px 10px;margin:8px 0 4px;font-weight:700}
+.xchip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin:4px 4px 0 0;color:#111}
+.xlook{color:#555;font-size:14px}.xask{color:#5b4bd6;font-size:14px;font-weight:700}.xnote{color:#9a6a00;font-weight:600}
+.xfoot{color:#888;font-size:13px;text-align:center;margin-top:16px;border-top:1px solid #eee;padding-top:12px}
+
+.qrbtn{background:#fff;color:#1a1f3d;font-weight:800}
+.qrbox{display:flex;gap:3vw;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:28px;padding:3vh 3vw;max-width:94vw}
+#qr2{background:#fff;padding:18px;border-radius:20px;display:inline-block}
+.qr-h{font-size:min(2.6vw,4.4vh);font-weight:900;line-height:1.35}
+.qr-or{color:var(--muted);font-size:min(1.4vw,2.4vh);margin-top:2.4vh}
+.qr-url{color:var(--muted);font-size:min(1.1vw,1.9vh);word-break:break-all;margin:1vh 0 2vh}
+.qr-cnt{font-size:min(1.8vw,3vh);margin-bottom:2.4vh}
+.qr-cnt b{font-size:1.4em;color:#7ef0c0}
+.review{display:grid;gap:8px;margin-top:8px}
+.rv{background:var(--panel2);border-radius:12px;overflow:hidden}
+.rv summary{display:flex;align-items:center;gap:10px;padding:12px;font-weight:700;font-size:15px;list-style:none}
+.rv summary::-webkit-details-marker{display:none}
+.rv-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px}
+.rv-l{width:28px;height:28px;font-size:15px}
+.rv-b{padding:0 14px 14px;line-height:1.6;font-size:15px;word-break:keep-all}
+.rv-c{background:rgba(255,255,255,.05);border-radius:10px;padding:10px;margin-bottom:8px}
+.rv-f{margin-bottom:6px}
+.rv-look{color:var(--muted);font-size:14px;margin-top:6px}
+.rv-note{margin-top:8px;color:#ffe08a}
+
+@media (max-width:900px){.qrbox{flex-direction:column}.board{height:auto;min-height:100vh}.opts,.explain,.lobby{grid-template-columns:1fr}.classdist{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* =========================================================
+   Firebase 설정 — 실제 수업 전 본인 프로젝트 값으로 바꾸세요.
+   이 값 그대로면 '데모 모드'(같은 브라우저 탭끼리만 연결)로 동작합니다.
+   Realtime Database 규칙 예시(수업용):
+   { "rules": { "rooms": { "$code": { ".read": true, ".write": true } } } }
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyCaZSGtACqPPvL-z_DfP5apNxWazFZI6VI",
+  authDomain: "dilemma-class.firebaseapp.com",
+  databaseURL: "https://dilemma-class-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "dilemma-class",
+  storageBucket: "dilemma-class.firebasestorage.app",
+  messagingSenderId: "227003411551",
+  appId: "1:227003411551:web:fab800fb1c254aa914ffea"
+};
+/* ========================= 성향 · 이야기 데이터 ========================= */
+const TYPES = {
+  care: {emoji:'🤝', name:'따뜻한 공감러', color:'#ff8fb8',
+    desc:'다른 사람의 마음을 먼저 느끼고 살피는 사람이에요. 친구가 힘들 때 가장 먼저 알아채요.',
+    strength:'친구들이 기대고 싶어 하는 따뜻함',
+    tip:'내 마음도 다른 사람 마음만큼 소중해요. 가끔은 "나는 이렇게 하고 싶어"라고 말해 보세요.',
+    seen:'"얘한테는 무슨 말이든 할 수 있어"라고 느끼게 하는 친구',
+    with:'단호한 해결사나 원칙 지킴이 친구의 직설적인 말은 나를 공격하는 게 아니라, 문제를 풀고 싶은 마음일 때가 많아요.',
+    short:'상대의 마음부터 챙기는 편이에요'},
+  rule: {emoji:'⚖️', name:'반듯한 원칙 지킴이', color:'#7cc0ff',
+    desc:'옳고 그름, 공평함을 중요하게 생각해요. 약속과 규칙이 지켜질 때 마음이 편해요.',
+    strength:'믿고 맡길 수 있는 든든함',
+    tip:'규칙 뒤에 있는 친구의 사정도 함께 들어 보면 더 멋진 판단을 할 수 있어요.',
+    seen:'"쟤는 믿을 수 있어"라는 말을 듣는 친구',
+    with:'자유인이나 중재자 친구가 규칙을 느슨하게 볼 때, 그 안에 숨은 사람에 대한 배려를 찾아보세요.',
+    short:'공평함과 약속을 중요하게 여기는 편이에요'},
+  act: {emoji:'🔥', name:'용감한 해결사', color:'#ffaa5c',
+    desc:'문제가 생기면 바로 움직이는 행동파예요. 할 말은 하고, 할 일은 해내요.',
+    strength:'어려운 순간에 앞장서는 용기',
+    tip:'움직이기 전 "3초 생각"을 더하면 더 멋진 해결사가 될 수 있어요.',
+    seen:'"무슨 일 생기면 쟤가 나서 줄 거야"라고 믿게 되는 친구',
+    with:'전략가나 공감러 친구가 머뭇거리는 건 겁이 많아서가 아니라 신중하기 때문이에요. 조금만 기다려 주세요.',
+    short:'고민보다 행동이 먼저인 편이에요'},
+  think: {emoji:'🧠', name:'차분한 전략가', color:'#b9a6ff',
+    desc:'한 걸음 물러서서 상황을 살피고 가장 좋은 방법을 찾아요. 감정보다 생각이 먼저 움직여요.',
+    strength:'흔들리지 않는 침착함과 아이디어',
+    tip:'좋은 생각은 행동으로 옮길 때 빛나요. 가끔은 먼저 나서 보세요!',
+    seen:'"쟤한테 물어보면 답이 나와"라고 생각하게 하는 친구',
+    with:'해결사나 자유인 친구의 빠른 행동이 성급해 보여도, 그 에너지가 일을 움직이는 힘이 돼요.',
+    short:'한 발 물러서 생각해 보는 편이에요'},
+  peace: {emoji:'🕊️', name:'평화의 중재자', color:'#5fe0aa',
+    desc:'모두가 편안한 분위기를 만들고 싶어 해요. 갈등을 부드럽게 풀어 가는 재주가 있어요.',
+    strength:'사람과 사람을 이어 주는 다리',
+    tip:'갈등을 "피하는 것"과 "푸는 것"은 달라요. 꼭 필요할 땐 내 의견도 분명하게!',
+    seen:'"쟤랑 있으면 편해"라는 말을 듣는 친구',
+    with:'솔직한 자유인 친구의 직설은 갈등을 만들려는 게 아니라 진심을 표현하는 방식일 수 있어요.',
+    short:'모두가 편안하도록 분위기를 살피는 편이에요'},
+  free: {emoji:'🌈', name:'솔직한 자유인', color:'#ffd84d',
+    desc:'내 생각과 감정에 솔직하고, 남의 시선보다 내 마음의 소리를 따라요.',
+    strength:'꾸밈없는 솔직함과 단단한 나다움',
+    tip:'솔직함에 다정함 한 스푼을 더하면 마음이 더 잘 전달돼요.',
+    seen:'"쟤는 진짜 자기 자신이야"라는 말을 듣는 친구',
+    with:'중재자나 공감러 친구가 말을 돌려 하는 건 거짓이 아니라, 상대를 아끼는 그들만의 방식이에요.',
+    short:'내 마음에 솔직하게 행동하는 편이에요'}
+};
+const TYPE_ORDER = ['care','rule','act','think','peace','free'];
+const CATS = {
+  friend:{label:'우정', icon:'👫'},
+  love:{label:'설렘 · 이성 친구', icon:'💌'},
+  online:{label:'온라인 관계', icon:'📱'}
+};
+
+/* 보기 형식: [보기 문장, '주성향2 보조성향1', 해설] */
+const RAW = [
+/* ---------------- 우정 ---------------- */
+{id:'f1',cat:'friend',title:'단짝에게 새 친구가 생겼다',
+ story:'나와 지우는 3학년 때부터 매일 등하교를 같이 해 온 단짝이다.\n그런데 6학년이 되고 지우가 전학 온 서아와 부쩍 친해졌다. 요즘 지우는 쉬는 시간마다 서아 자리로 가고, 어제는 "오늘은 서아랑 갈게!" 하고 먼저 가 버렸다.\n오늘 아침, 지우가 아무 일 없다는 듯 "같이 가자~" 하며 웃으며 다가온다.',
+ q:'이때 나는?',
+ o:[['"요즘 좀 서운했어"라고 솔직하게 말한다','free2 act1','서운함을 쌓아 두지 않고 말로 꺼내는 사람이에요. 서운하다고 말하는 건 관계를 지키려는 용기예요.'],
+    ['아무렇지 않은 척 웃으며 같이 간다','peace2 care1','관계가 어색해지는 게 싫어서 내 감정을 잠시 접어 두는 사람이에요. 그 마음도 언젠가는 꺼내 주세요.'],
+    ['서아에게도 먼저 다가가 셋이 함께 친해져 본다','act2 peace1','경쟁 대신 연결을 택하는 사람이에요. 관계를 넓히는 데 두려움이 없어요.'],
+    ['나도 다른 친구들과 지내며 조금 거리를 둔다','think2 free1','상처받지 않으려고 한 발 물러서는 사람이에요. 내 마음을 지키는 방법을 알고 있어요.']],
+ look:'지우는 전학 온 서아가 외로워 보여서 챙겼을 수도 있어요. 지우에게 "나"는 여전히 편한 단짝이라, 오히려 내 서운함을 눈치채지 못했을지도 몰라요.',
+ ask:'친구에게 새 친구가 생기면 왜 서운할까요? "내 친구"는 나만의 친구여야 할까요?'},
+
+{id:'f2',cat:'friend',title:'너한테만 말하는 비밀',
+ story:'하린이가 "너한테만 말하는 건데…" 하며 같은 반 도윤이를 좋아한다고 털어놓았다.\n며칠 뒤, 친구들이 모여 "하린이 좋아하는 사람 누군지 알아?" 하고 나에게 묻는다. 모두 내가 하린이와 제일 친하다는 걸 알고 있다.\n"너 알지? 우리끼리만 알게~ 말해 줘!" 친구들이 계속 조른다.',
+ q:'이때 나는?',
+ o:[['"몰라~" 하고 끝까지 모른 척한다','rule2 think1','한 번 한 약속은 끝까지 지키는 사람이에요. 믿음을 지키는 것이 우정의 기본이라고 생각해요.'],
+    ['"그건 하린이한테 직접 물어봐"라고 분명히 말한다','free2 act1','거짓말도, 비밀 누설도 하지 않고 선을 분명하게 긋는 사람이에요.'],
+    ['화제를 다른 이야기로 슬쩍 돌린다','peace2 think1','분위기를 깨지 않으면서 친구의 비밀도 지키는 재치 있는 사람이에요.'],
+    ['나중에 하린이에게 친구들이 궁금해한다고 알려 준다','care2 think1','비밀의 주인인 친구의 마음과 처지를 먼저 챙기는 사람이에요.']],
+ look:'하린이는 큰 용기를 내서 "나"를 믿고 말했어요. 조르는 친구들도 나쁜 마음이라기보다 궁금함과 "우리끼리"라는 친밀감을 느끼고 싶었을 수 있어요.',
+ ask:'친구의 비밀을 지키는 것과 무리에 잘 어울리는 것, 어느 쪽이 더 어렵나요? 왜 그럴까요?'},
+
+{id:'f3',cat:'friend',title:'그 자리에 없는 친구 이야기',
+ story:'점심시간, 친구 네 명이 모여 있는데 그 자리에 없는 민서 이야기가 나왔다.\n"민서 요즘 너무 잘난 척하지 않아?" 한 명이 말하자 다들 맞장구를 친다. 솔직히 나도 민서가 얄미웠던 적이 있다.\n모두의 눈이 나를 향한다. "너도 그렇게 생각하지?"',
+ q:'이때 나는?',
+ o:[['"민서 없는 데서 이런 얘기는 좀…"이라고 말한다','rule2 act1','그 자리에 없는 사람도 존중받아야 한다고 믿는 사람이에요.'],
+    ['"음… 그런가?" 하며 애매하게 넘어간다','peace2 think1','무리와 부딪히는 게 부담스러워 중간 지점을 찾는 사람이에요. 사실 많은 사람이 이렇게 해요.'],
+    ['"맞아, 나도 그런 적 있어" 하고 내 경험을 말한다','free2 act1','느낀 것을 꾸밈없이 털어놓는 사람이에요. 다만 그 말이 민서에게 전해졌을 때를 한 번 상상해 봐요.'],
+    ['대화에 끼지 않고 자리를 슬쩍 뜬다','think2 free1','불편한 대화에서 스스로 빠져나올 줄 아는 사람이에요.']],
+ look:'민서는 그저 자신감 있게 행동했을 뿐인데 "잘난 척"으로 보였을 수도 있어요. 맞장구친 친구들도 무리 속에서 혼자 다른 말을 하기 어려웠을지 몰라요.',
+ ask:'뒷담화는 왜 재미있게 느껴질까요? 내가 그 자리에 없는 "민서"라면 어떤 기분일까요?'},
+
+{id:'f4',cat:'friend',title:'한 번만 보여 줘',
+ story:'같은 모둠 준호는 반에서 인기가 많고 나와도 꽤 친하다.\n수학 숙제를 내기 10분 전, 준호가 "야, 진짜 한 번만! 다음에 떡볶이 쏠게!" 하며 내 공책을 보여 달라고 한다.\n그런데 준호는 지난주에도, 그 전 주에도 똑같은 부탁을 했다.',
+ q:'이때 나는?',
+ o:[['"이번이 진짜 마지막이야" 하고 보여 준다','care2 peace1','친구의 곤란함을 외면하지 못하는 다정한 사람이에요. 그런데 "마지막"이 정말 마지막이 될까요?'],
+    ['"그건 안 돼. 대신 쉬는 시간에 풀이 알려 줄게"','think2 care1','거절하면서도 친구를 진짜로 돕는 방법을 찾는 사람이에요.'],
+    ['"매번 이러면 나도 곤란해"라고 솔직하게 말한다','free2 act1','내 기분과 한계를 분명하게 표현하는 사람이에요. 건강한 관계에는 "선"이 필요해요.'],
+    ['베끼는 건 공정하지 않으니 단호하게 거절한다','rule2 act1','노력한 만큼 인정받아야 한다는 공정함을 중요하게 여기는 사람이에요.']],
+ look:'준호는 숙제할 시간이 없었거나, 수학이 정말 어려웠을 수도 있어요. "나"라면 부탁해도 괜찮을 거라고 믿어서 편하게 말했을지도 몰라요.',
+ ask:'친한 친구의 부탁을 거절하기 어려운 이유는 무엇일까요? 거절해도 우정은 유지될 수 있을까요?'},
+
+{id:'f5',cat:'friend',title:'우리 무리의 규칙',
+ story:'내가 속한 다섯 명 무리에는 이상한 규칙이 생겼다. 다 같이 같은 머리끈을 하고, 다른 반 친구와 놀면 "배신"이라고 한다.\n오늘 나는 학원에서 친해진 옆 반 친구와 복도에서 잠깐 이야기를 나눴다.\n그런데 무리 단톡방에 "누구는 요즘 우리 말고 딴 데 가더라~"라는 메시지가 올라왔다.',
+ q:'이때 나는?',
+ o:[['"옆 반 친구도 친구야. 그게 왜 배신이야?"라고 쓴다','act2 free1','부당하다고 느끼면 바로 목소리를 내는 사람이에요.'],
+    ['무리가 서운하지 않게 당분간 옆 반 친구와 거리를 둔다','peace2 care1','지금의 무리와 소속감을 소중히 여기는 사람이에요. 그런데 "내가 원하는 것"은 무엇인지도 물어봐요.'],
+    ['무리 중 한 친구에게 따로 내 생각을 털어놓는다','think2 care1','바로 부딪히기보다 믿을 만한 사람과 차근차근 풀어 가는 사람이에요.'],
+    ['이런 규칙이라면 무리를 나와도 괜찮다고 생각한다','free2 think1','소속보다 나다움을 지키는 게 더 중요한 사람이에요.']],
+ look:'무리 친구들은 "우리"가 깨질까 봐 불안해서 규칙을 만들었을지도 몰라요. 사춘기에는 어딘가에 속해 있다는 느낌이 특히 중요하게 느껴지거든요.',
+ ask:'좋은 우정과 나를 묶어 두는 관계는 어떻게 다를까요?'},
+
+{id:'f6',cat:'friend',title:'웃고 있지만 괜찮을까?',
+ story:'반 친구 몇 명이 은서를 "볼빵빵"이라고 부르기 시작했다. 다들 장난처럼 웃으며 부르고, 은서도 같이 웃는다.\n그런데 오늘 화장실에서 은서가 거울을 보며 볼을 꾹꾹 누르고 한숨 쉬는 걸 봤다.\n교실에 돌아오자 또 누군가 "볼빵빵~ 왔어?" 하고 부른다.',
+ q:'이때 나는?',
+ o:[['은서에게 그 별명이 싫으면 같이 말해 주겠다고 한다','care2 act1','웃음 뒤에 숨은 마음을 알아보는 사람이에요.'],
+    ['"그만 불러, 은서가 싫어할 수도 있어"라고 말한다','act2 rule1','장난과 상처의 경계를 지키려는 용기 있는 사람이에요.'],
+    ['은서도 웃었으니 일단 지켜본다','think2 peace1','섣불리 판단하지 않고 상황을 지켜보는 신중한 사람이에요. 그 사이 은서는 어떤 마음일까요?'],
+    ['나는 일부러 은서의 진짜 이름을 더 다정하게 부른다','peace2 care1','큰 소리 없이 행동으로 분위기를 바꾸는 사람이에요.']],
+ look:'은서는 분위기를 깨기 싫어서, 또는 더 놀림받을까 봐 같이 웃었을 수 있어요. 사춘기에는 외모에 대한 말에 마음이 특히 쉽게 다쳐요.',
+ ask:'상대가 웃고 있으면 괜찮은 걸까요? 장난과 놀림을 가르는 기준은 무엇일까요?'},
+
+{id:'f7',cat:'friend',title:'일주일째 말 안 하는 단짝',
+ story:'지난주 체육 시간, 피구 팀을 정하다가 단짝 예준이와 크게 다퉜다. 서로 심한 말을 주고받았고, 그 뒤로 일주일째 말을 안 한다.\n사실 나도 조금 잘못했다는 걸 안다. 그런데 예준이도 먼저 사과하지 않는다.\n내일은 둘이 같은 모둠으로 발표를 해야 한다.',
+ q:'이때 나는?',
+ o:[['내가 먼저 "그때 미안했어"라고 말을 건다','act2 care1','자존심보다 관계를 더 소중히 여기는 사람이에요. 먼저 다가가는 건 지는 게 아니에요.'],
+    ['예준이가 먼저 사과할 때까지 기다린다','rule2 free1','사과에도 공평함이 있어야 한다고 생각하는 사람이에요.'],
+    ['발표 준비를 핑계로 자연스럽게 말을 걸어 본다','peace2 think1','어색함을 부드럽게 녹이는 방법을 아는 사람이에요.'],
+    ['편지나 메시지로 내 마음을 차분히 정리해서 전한다','think2 care1','말보다 글로 마음을 더 잘 전하는 사람이에요. 생각을 정리할 시간이 필요해요.']],
+ look:'예준이도 매일 "먼저 말 걸까?" 고민하고 있을지 몰라요. 사과가 늦는 건 미안하지 않아서가 아니라 쑥스러워서일 때가 많아요.',
+ ask:'싸운 뒤 먼저 사과하기는 왜 이렇게 어려울까요? 사과를 받는 사람은 어떤 기분일까요?'},
+
+{id:'f8',cat:'friend',title:'자꾸만 부러운 친구',
+ story:'친구 수아는 공부도 잘하고, 그림도 잘 그리고, 이번 학급 회장 선거에서도 당선됐다.\n오늘 수아가 새 운동화를 신고 왔는데, 내가 정말 갖고 싶던 바로 그 운동화다.\n수아가 "어때? 예쁘지?" 하고 묻는데, 마음 한쪽이 이상하게 쓰리다.',
+ q:'이때 나는?',
+ o:[['"예쁘다! 잘 어울려"라고 진심으로 축하해 준다','care2 peace1','부러움보다 친구의 기쁨에 함께해 주는 따뜻한 사람이에요.'],
+    ['"좋겠다~ 나도 갖고 싶었는데!"라고 솔직하게 말한다','free2 peace1','부러운 마음을 숨기지 않고 가볍게 표현하는 사람이에요. 그 솔직함이 오히려 분위기를 편하게 만들어요.'],
+    ['대충 "응" 하고 다른 이야기로 넘어간다','think2 free1','복잡한 감정을 일단 혼자 정리하고 싶은 사람이에요.'],
+    ['나도 내가 잘하는 걸 더 키워야겠다고 다짐한다','act2 think1','부러움을 나를 성장시키는 에너지로 바꾸는 사람이에요.']],
+ look:'수아도 남몰래 다른 친구를 부러워하거나, 회장 역할에 부담을 느끼고 있을지 몰라요. 모든 걸 다 잘하는 사람은 없어요.',
+ ask:'부러움과 질투는 어떻게 다를까요? 부러운 마음이 들 때 나는 보통 어떻게 하나요?'},
+
+/* ---------------- 설렘 · 이성 친구 ---------------- */
+{id:'l1',cat:'love',title:'쪽지 고백을 받았다',
+ story:'같은 반 태오가 쉬는 시간에 쪽지를 건넸다. "나 너 좋아해. 답장 줄래?"\n태오는 착하고 재미있는 친구지만, 나는 태오를 친구 이상으로 생각해 본 적이 없다.\n그런데 벌써 몇몇 친구들이 눈치를 채고 "뭐야 뭐야~" 하며 쳐다본다.',
+ q:'이때 나는?',
+ o:[['태오에게 따로 "고마워. 그런데 친구로 지내고 싶어"라고 말한다','act2 care1','상대의 용기에 정직하게 답하는 사람이에요. 친절한 거절도 존중이에요.'],
+    ['상처 줄까 봐 일단 대답을 미룬다','peace2 care1','상대가 상처받는 게 싫어 시간을 버는 사람이에요. 다만 기다림이 길어지면 서로 더 힘들 수 있어요.'],
+    ['정성껏 답장 쪽지를 써서 내 마음을 설명한다','care2 think1','상대의 마음을 소중히 다루며 신중하게 답하는 사람이에요.'],
+    ['친구들이 놀리지 않도록 이 일은 둘만 알자고 부탁한다','think2 rule1','두 사람의 일이 소문이 되지 않도록 지키려는 사람이에요.']],
+ look:'태오는 쪽지를 건네기까지 며칠 동안 고민했을 거예요. 거절당하는 것보다 "무시당하는 것"이 더 아플 수 있어요.',
+ ask:'누군가의 고백을 거절할 때 꼭 지켜야 할 예의는 무엇일까요?'},
+
+{id:'l2',cat:'love',title:'단짝이 좋아하는 아이',
+ story:'단짝 유나는 몇 달째 같은 반 시우를 좋아하고 있고, 나는 그동안 유나의 고민을 다 들어 줬다.\n그런데 요즘 모둠 활동에서 시우와 이야기할수록 나도 시우가 좋아지는 것 같다.\n오늘 시우가 나에게 "주말에 같이 도서관 갈래?"라고 물었다.',
+ q:'이때 나는?',
+ o:[['유나와의 우정이 먼저라서 정중하게 거절한다','rule2 care1','우정에 대한 의리를 무엇보다 중요하게 여기는 사람이에요.'],
+    ['유나에게 내 마음과 상황을 솔직하게 털어놓는다','free2 act1','어렵더라도 숨기지 않는 것이 진짜 우정이라고 믿는 사람이에요.'],
+    ['친구로서 가는 거니까 일단 가 본다','act2 free1','마음이 가는 대로 부딪혀 보는 사람이에요. 다만 유나가 알게 되면 어떨지 함께 생각해 봐요.'],
+    ['유나와 다른 친구들도 같이 가자고 제안한다','peace2 think1','모두가 상처받지 않는 방법을 찾으려는 사람이에요.']],
+ look:'유나는 "나"를 가장 믿는 친구로 여기고 있어요. 시우는 유나의 마음을 전혀 모를 수도 있어요. 사람의 마음은 누구도 "먼저 찜"할 수 없어서 더 어려운 상황이에요.',
+ ask:'사랑과 우정 사이에서 고민될 때, 무엇을 기준으로 선택해야 할까요?'},
+
+{id:'l3',cat:'love',title:'"둘이 사귄대!"',
+ story:'같은 학원에 다니는 하준이와 학원이 끝나고 편의점에 들렀다.\n그걸 본 누군가가 반 단톡방에 "하준이랑 ○○ 사귄대!!"라고 올렸다.\n다음 날 교실에 들어서자마자 박수와 함께 "오~ 커플!" 소리가 터진다. 하준이는 얼굴이 빨개져서 책상에 엎드려 있다.',
+ q:'이때 나는?',
+ o:[['"아니라고!" 큰 소리로 분명하게 해명한다','act2 free1','오해는 그 자리에서 바로잡아야 속이 시원한 사람이에요.'],
+    ['하준이에게 먼저 다가가 "괜찮아?"라고 묻는다','care2 think1','소문 속에서 함께 곤란해진 친구의 마음부터 챙기는 사람이에요.'],
+    ['대수롭지 않은 듯 웃어넘기고 평소처럼 지낸다','free2 peace1','남의 말에 쉽게 흔들리지 않는 단단한 사람이에요.'],
+    ['단톡방에 글을 올린 친구에게 지워 달라고 말한다','rule2 act1','허락 없이 남의 이야기를 퍼뜨리는 건 옳지 않다고 생각하는 사람이에요.']],
+ look:'하준이는 "나"에게 피해가 갈까 봐 더 당황했을지도 몰라요. 소문을 낸 친구는 재미로 했겠지만, 두 사람에게는 꽤 큰일이에요.',
+ ask:'남녀 친구가 친하게 지내면 왜 "사귄다"는 말이 쉽게 나올까요? 놀리는 사람과 놀림받는 사람의 기분은 어떻게 다를까요?'},
+
+{id:'l4',cat:'love',title:'연애를 시작한 단짝',
+ story:'단짝 서윤이가 지난달부터 옆 반 민재와 사귀기 시작했다.\n그 뒤로 서윤이는 쉬는 시간마다 민재와 메시지를 주고받고, 주말 약속도 두 번이나 취소했다.\n오늘은 함께 가기로 한 친구 생일 파티까지 "민재가 같이 놀자고 해서…"라며 못 온다고 한다.',
+ q:'이때 나는?',
+ o:[['"요즘 너무 서운해"라고 내 마음을 솔직하게 말한다','free2 act1','서운함을 쌓아 두지 않고 꺼내는 사람이에요. 말해야 친구도 알 수 있어요.'],
+    ['서윤이가 행복하다면 괜찮다고 이해해 준다','care2 peace1','친구의 행복을 내 서운함보다 먼저 생각하는 너그러운 사람이에요. 내 마음도 소중히 여겨 주세요!'],
+    ['"우리끼리 정한 약속은 지켜 주면 좋겠어"라고 제안한다','rule2 think1','관계에도 서로 지키는 약속이 필요하다고 생각하는 사람이에요.'],
+    ['나도 다른 친구들과 시간을 보내며 기다려 준다','think2 free1','친구에게 시간을 주면서 나만의 생활도 챙기는 균형 잡힌 사람이에요.']],
+ look:'서윤이에게는 처음 해 보는 연애라 우정과 연애 사이에서 균형 잡는 법을 아직 모르는 것일 수 있어요. "나"를 덜 좋아하게 된 게 아니에요.',
+ ask:'연애를 시작한 친구와 우정을 지키려면 서로 어떤 노력이 필요할까요?'},
+
+{id:'l5',cat:'love',title:'좋아하는 아이 앞의 나',
+ story:'요즘 자꾸 신경 쓰이는 친구 지안이가 있다. 지안이는 축구를 좋아하고 활발한 친구들과 잘 어울린다.\n나는 원래 조용히 그림 그리는 걸 좋아하는데, 지안이 앞에서는 괜히 크게 웃고, 관심도 없는 축구 이야기를 하게 된다.\n오늘 지안이가 고개를 갸웃하며 묻는다. "너 원래 이런 스타일이었어?"',
+ q:'이때 나는?',
+ o:[['"사실 난 그림 그리는 걸 더 좋아해"라고 진짜 나를 보여 준다','free2 act1','잘 보이는 것보다 있는 그대로의 나로 다가가고 싶은 사람이에요.'],
+    ['지안이가 좋아하는 걸 나도 좋아해 보려고 노력한다','care2 act1','좋아하는 사람의 세계에 다가가려는 따뜻한 마음이에요. 다만 나를 잃지는 않도록!'],
+    ['지안이의 반응을 살피며 천천히 나를 보여 준다','think2 peace1','상대의 반응을 살피며 조금씩 마음을 여는 신중한 사람이에요.'],
+    ['웃으며 "그럼~" 하고 넘긴다','peace2 think1','어색한 순간을 넘기고 분위기를 편하게 유지하고 싶은 사람이에요. 진짜 나는 언제 보여 줄까요?']],
+ look:'지안이는 "나"의 원래 모습이 궁금해서 물었을 수도 있어요. 사람은 꾸민 모습보다 편안한 모습에 더 끌리기도 해요.',
+ ask:'좋아하는 사람 앞에서 나는 왜 달라질까요? 진짜 나를 보여 주는 데는 왜 용기가 필요할까요?'},
+
+{id:'l6',cat:'love',title:'반 전체가 돕는 서프라이즈 고백',
+ story:'반 친구 현우가 다은이에게 고백하겠다며 반 친구들에게 도와 달라고 한다.\n점심시간에 칠판에 큰 하트를 그리고, 다은이가 들어오면 모두가 박수를 치는 "서프라이즈 고백"을 하겠단다.\n그런데 나는 다은이가 사람들 앞에서 주목받는 걸 정말 싫어한다는 걸 안다. 다들 신나서 풍선을 불고 있다.',
+ q:'이때 나는?',
+ o:[['현우에게 따로 "다은이는 이런 거 부담스러워할 수도 있어"라고 말한다','care2 act1','고백받는 친구의 성격과 마음을 먼저 떠올리는 사람이에요.'],
+    ['반 친구들에게 다은이 입장도 생각해 보자고 말한다','rule2 act1','들뜬 분위기 속에서도 "상대의 동의"가 중요하다고 말할 수 있는 사람이에요.'],
+    ['현우의 용기를 응원하며 함께 준비한다','peace2 act1','친구의 도전을 함께 응원하고 싶은 사람이에요. 받는 사람의 마음도 함께 생각해 봐요.'],
+    ['현우와 다은이의 일이니 끼어들지 않는다','think2 free1','다른 사람의 연애에 함부로 끼어들지 않으려는 사람이에요. 하지만 내가 아는 사실이 도움이 될 수도 있어요.']],
+ look:'많은 사람 앞에서 하는 고백은 받는 사람이 "거절할 자유"를 잃게 만들 수 있어요. 현우는 진심이지만, 다은이에게는 무서운 순간일 수도 있어요.',
+ ask:'멋진 고백과 부담스러운 고백의 차이는 무엇일까요? "상대의 동의"는 왜 중요할까요?'},
+
+{id:'l7',cat:'love',title:'헤어진 뒤 짝이 되었다',
+ story:'같은 반 지호와 두 달 동안 사귀다가 지난주에 헤어졌다. 반 친구들은 모두 그 사실을 알고 있다.\n오늘 자리 바꾸기에서 하필 지호와 짝이 되었다.\n친구들이 "어머, 어떡해~" 하며 수군거리고, 지호도 어색한지 창밖만 보고 있다.',
+ q:'이때 나는?',
+ o:[['먼저 "우리 그냥 편하게 지내자"라고 말을 건다','act2 peace1','어색함을 먼저 깨고 새로운 관계를 만들어 가는 사람이에요.'],
+    ['수군거리는 친구들에게 "그만해"라고 말한다','free2 rule1','남의 시선보다 우리 둘의 마음을 존중해 달라고 말할 수 있는 사람이에요.'],
+    ['필요한 말만 하며 시간이 지나길 기다린다','think2 peace1','시간이 마음을 정리해 준다는 걸 아는 차분한 사람이에요.'],
+    ['선생님께 사정을 말씀드리고 자리를 바꿔 달라고 한다','rule2 think1','힘든 상황을 혼자 견디지 않고 도움을 요청할 줄 아는 사람이에요.']],
+ look:'지호도 "나"처럼 어색하고, 친구들의 시선이 부담스러울 거예요. 헤어짐은 누구에게나 마음이 많이 쓰이는 일이에요.',
+ ask:'헤어진 뒤에도 서로를 존중하는 관계가 가능할까요? 주변 친구들은 어떻게 행동하면 좋을까요?'},
+
+{id:'l8',cat:'love',title:'남녀 사이에도 우정이 있을까?',
+ story:'나는 같은 반 이성 친구 도현이와 정말 잘 맞는다. 좋아하는 웹툰도 같고 수다도 잘 통한다.\n그런데 요즘 친구들이 "너 왜 맨날 도현이랑만 놀아? 좋아하는 거 아니야?"라고 놀리고, 도현이 쪽 친구들도 도현이를 놀린다.\n오늘 도현이가 조심스럽게 말한다. "우리… 학교에선 좀 덜 붙어 다닐까?"',
+ q:'이때 나는?',
+ o:[['"우린 그냥 친구인데 왜 눈치를 봐야 해?"라고 말한다','free2 act1','다른 사람의 시선보다 우리 관계의 진짜 모습을 믿는 사람이에요.'],
+    ['도현이가 불편하다면 그렇게 하자고 존중한다','care2 peace1','친구가 불편해하는 마음을 먼저 존중하는 사람이에요.'],
+    ['내 친구들과 도현이가 함께 어울릴 자리를 만들어 본다','peace2 act1','편을 나누지 않고 모두를 연결하려는 사람이에요.'],
+    ['학교에선 조금 거리를 두고, 밖에서 편하게 만나기로 한다','think2 free1','상황에 맞게 관계를 지키는 현명한 방법을 찾는 사람이에요.']],
+ look:'도현이도 "나"와의 우정이 소중하지만 계속되는 놀림이 힘들었을 거예요. 남녀 사이에도 진짜 우정은 충분히 가능해요.',
+ ask:'남녀 사이의 우정은 가능할까요? 우리는 왜 친한 남녀 친구를 보면 "연애"로 생각할까요?'},
+
+/* ---------------- 온라인 관계 ---------------- */
+{id:'o1',cat:'online',title:'나만 없는 단톡방',
+ story:'우리 반 친구 대부분이 들어가 있는 단톡방이 있다는 걸 알게 됐다. 그런데 나는 초대받지 못했다.\n오늘 아침, 친구들이 "어제 단톡에서 얘기한 거 봤어? ㅋㅋㅋ" 하며 웃는다.\n나는 무슨 이야기인지 하나도 모르겠다.',
+ q:'이때 나는?',
+ o:[['"나도 초대해 줘!"라고 직접 말한다','act2 free1','원하는 것을 기다리지 않고 직접 말하는 용기 있는 사람이에요.'],
+    ['혹시 내가 뭘 잘못했나, 친한 친구에게 조심스럽게 물어본다','think2 care1','무작정 속상해하기보다 이유를 먼저 알아보려는 사람이에요.'],
+    ['괜찮은 척하지만 집에 가서 한참 속상해한다','peace2 care1','겉으로는 괜찮은 척, 속으로 많이 아파하는 사람이에요. 그 마음을 믿을 수 있는 사람에게 꼭 털어놓아요.'],
+    ['나에게 진짜 소중한 친구들에게 더 집중한다','free2 think1','모두에게 사랑받기보다 소중한 관계에 집중하는 단단한 사람이에요.']],
+ look:'초대하지 않은 친구들은 빼려는 마음 없이 그냥 깜빡했을 수도 있어요. 반대로 일부러 그랬을 수도 있죠. 확인하기 전에는 알 수 없어요.',
+ ask:'단톡방에서 소외되는 건 왜 이렇게 아플까요? 내가 만든 단톡방에 혹시 빠진 친구는 없을까요?'},
+
+{id:'o2',cat:'online',title:'읽었는데 답이 없다',
+ story:'좋아하는 친구 소율이에게 용기를 내서 "이번 주말에 뭐 해?"라고 메시지를 보냈다.\n숫자 "1"이 사라진 지 3시간이 지났는데 답이 없다. 그런데 소율이 SNS에는 1시간 전에 새 사진이 올라왔다.\n나는 계속 휴대폰만 들여다보고 있다.',
+ q:'이때 나는?',
+ o:[['"ㅎㅎ 바쁜가 보네~" 하고 가볍게 한 번 더 보낸다','act2 free1','마음이 가면 부담 없이 한 번 더 다가갈 줄 아는 사람이에요.'],
+    ['사정이 있겠지, 답이 올 때까지 기다린다','care2 peace1','상대에게도 사정이 있을 거라고 믿어 주는 너그러운 사람이에요.'],
+    ['나를 별로 안 좋아하나 보다 생각하고 마음을 접는다','think2 free1','상처받기 전에 먼저 마음을 정리하는 사람이에요. 그런데 결론을 너무 빨리 내린 건 아닐까요?'],
+    ['친구에게 대화를 보여 주며 어떻게 생각하는지 물어본다','peace2 think1','혼자 고민하기보다 함께 해석해 보고 싶은 사람이에요. 다만 소율이의 메시지를 남에게 보여 줘도 될지 생각해 봐요.']],
+ look:'소율이는 뭐라고 답할지 고민하느라 미뤘을 수도 있어요. 답장 속도가 마음의 크기와 꼭 같지는 않아요.',
+ ask:'메시지 답이 늦으면 왜 불안해질까요? 나는 답장 속도로 상대의 마음을 판단한 적이 있나요?'},
+
+{id:'o3',cat:'online',title:'제일 웃긴 사진',
+ story:'반 친구들과 놀이공원에 다녀와서 단체 사진을 SNS에 올리려고 한다.\n다들 잘 나왔는데, 서준이만 눈을 감고 입을 크게 벌린 채 찍혔다.\n친구들은 "이게 제일 웃겨! 이거 올려!"라고 한다. 서준이는 아직 사진을 못 봤다.',
+ q:'이때 나는?',
+ o:[['서준이에게 먼저 보여 주고 허락을 받는다','rule2 care1','사진 속 사람에게도 "허락할 권리"가 있다고 생각하는 사람이에요.'],
+    ['모두가 잘 나온 다른 사진을 올린다','peace2 think1','모두가 기분 좋을 수 있는 선택을 찾는 사람이에요.'],
+    ['서준이도 웃긴 걸 좋아하니 괜찮을 거라고 생각하고 올린다','free2 act1','재미와 즐거움을 중요하게 여기는 사람이에요. 다만 웃음의 주인공도 웃을 수 있는지 꼭 확인해요.'],
+    ['서준이 얼굴만 스티커로 가리고 올린다','think2 free1','재미도 살리고 친구도 지키는 절충안을 찾는 사람이에요. 그래도 서준이의 생각은 어떨까요?']],
+ look:'온라인에 올린 사진은 지워도 누군가 이미 저장했을 수 있어요. 서준이에게는 "웃긴 사진"이 아니라 "오래 남는 창피"일 수도 있어요.',
+ ask:'다른 사람이 나온 사진을 올릴 때 꼭 지켜야 할 것은 무엇일까요?'},
+
+{id:'o4',cat:'online',title:'좋아요 5개',
+ story:'요즘 나는 SNS에 사진을 올리면 "좋아요" 숫자를 계속 확인하게 된다.\n어제 한참 고른 셀카를 올렸는데 좋아요가 5개밖에 안 달렸다. 같은 날 사진을 올린 친구 채원이는 좋아요가 50개가 넘었다.\n왠지 내 얼굴이 이상한 것 같고, 사진을 지우고 싶어진다.',
+ q:'이때 나는?',
+ o:[['사진을 지우고 더 잘 나온 사진을 다시 고른다','act2 think1','더 나은 결과를 위해 바로 움직이는 사람이에요. 그런데 "잘 나온 나"의 기준은 누가 정한 걸까요?'],
+    ['숫자는 숫자일 뿐! 그대로 둔다','free2 think1','남과 비교하는 숫자보다 내 기준을 믿는 사람이에요.'],
+    ['친구에게 "내 사진 이상해?"라고 물어본다','peace2 care1','혼자 끙끙대기보다 친구에게 마음을 털어놓는 사람이에요.'],
+    ['당분간 SNS를 쉬고 친구들과 직접 시간을 보낸다','think2 peace1','나를 지치게 하는 것에서 잠시 멀어질 줄 아는 지혜로운 사람이에요.']],
+ look:'채원이도 다른 날엔 좋아요가 적어 속상했던 적이 있을지 몰라요. SNS에는 대부분 "가장 잘 나온 순간"만 올라와요.',
+ ask:'좋아요 숫자가 나의 가치를 말해 줄 수 있을까요? 나는 언제 나 자신이 가장 마음에 드나요?'}
+];
+
+const Q = RAW.map(r => ({...r, o: r.o.map(([t, s, f]) => ({t, f, s: Object.fromEntries(s.split(' ').map(x => [x.replace(/\d/g,''), +x.replace(/\D/g,'')]))}))}));
+
+const QMAP = Object.fromEntries(Q.map(q=>[q.id,q]));
+const LETTERS = ['A','B','C','D'];
+const OCOLOR = ['var(--A)','var(--B)','var(--C)','var(--D)'];
+const STEPS = ['story','choose','result','explain','talk'];
+const STEP_LABEL = {story:'📖 이야기', choose:'✋ 선택', result:'📊 결과', explain:'💡 해설', talk:'💬 생각 나누기'};
+
+/* ========================= DB 계층 (Firebase / 데모) ========================= */
+const FB_ON = typeof firebase !== 'undefined' && !/YOUR_/.test(FIREBASE_CONFIG.apiKey);
+const DB = (() => {
+  if (FB_ON) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database();
+    return {
+      on(p, cb){ const r = db.ref(p); const h = s => cb(s.val()); r.on('value', h); return () => r.off('value', h); },
+      set(p, v){ return db.ref(p).set(v); },
+      update(p, v){ return db.ref(p).update(v); },
+      get(p){ return db.ref(p).get().then(s => s.val()); }
+    };
+  }
+  const KEY = 'dilemma2_demo_db';
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('dilemma2_demo') : null;
+  const subs = new Set();
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ return {}; } };
+  const parts = p => p.split('/').filter(Boolean);
+  const at = (o, p) => parts(p).reduce((a, k) => a == null ? undefined : a[k], o);
+  const put = (o, p, v) => {
+    const ks = parts(p); let c = o;
+    ks.slice(0, -1).forEach(k => { if (typeof c[k] !== 'object' || c[k] === null) c[k] = {}; c = c[k]; });
+    if (v === null) delete c[ks[ks.length - 1]]; else c[ks[ks.length - 1]] = v;
+  };
+  const notify = () => { const d = load(); subs.forEach(s => { const v = at(d, s.p); s.cb(v === undefined ? null : JSON.parse(JSON.stringify(v))); }); };
+  const save = d => { localStorage.setItem(KEY, JSON.stringify(d)); notify(); bc && bc.postMessage(1); };
+  if (bc) bc.onmessage = notify;
+  window.addEventListener('storage', e => { if (e.key === KEY) notify(); });
+  return {
+    on(p, cb){ const s = {p, cb}; subs.add(s); const v = at(load(), p); cb(v === undefined ? null : v); return () => subs.delete(s); },
+    set(p, v){ const d = load(); put(d, p, v); save(d); return Promise.resolve(); },
+    update(p, obj){ const d = load(); for (const k in obj) put(d, p + '/' + k, obj[k]); save(d); return Promise.resolve(); },
+    get(p){ const v = at(load(), p); return Promise.resolve(v === undefined ? null : v); }
+  };
+})();
+
+/* ========================= 유틸 ========================= */
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const josa = (w,a,b) => { const c = w.charCodeAt(w.length-1); return (c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28) ? a : b; };
+const paras = s => s.split('\n').map(p=>`<p>${esc(p)}</p>`).join('');
+const params = new URLSearchParams(location.search);
+const baseURL = location.origin + location.pathname;
+const studentURL = code => baseURL + '?room=' + code;
+const typeChips = s => Object.keys(s).sort((a,b)=>s[b]-s[a]).map(k =>
+  `<span class="tchip" style="background:${TYPES[k].color}">${TYPES[k].emoji} ${TYPES[k].name}</span>`).join('');
+function score(qList, my){
+  const total = Object.fromEntries(TYPE_ORDER.map(t=>[t,0])); const byCat = {};
+  qList.forEach(qid => {
+    const a = my[qid]; if (a == null) return;
+    const q = QMAP[qid]; const s = q.o[a].s;
+    byCat[q.cat] = byCat[q.cat] || Object.fromEntries(TYPE_ORDER.map(t=>[t,0]));
+    for (const k in s){ total[k] += s[k]; byCat[q.cat][k] += s[k]; }
+  });
+  const rank = o => TYPE_ORDER.slice().sort((a,b)=>o[b]-o[a]);
+  const sum = Object.values(total).reduce((a,b)=>a+b,0);
+  return {total, sum, rank: rank(total), byCat: Object.fromEntries(Object.entries(byCat).map(([c,o])=>[c,rank(o)[0]]))};
+}
+function answersOf(room, pid){
+  const out = {}; const A = room.answers || {};
+  for (const qid in A) if (A[qid] && A[qid][pid] != null) out[qid] = A[qid][pid];
+  return out;
+}
+function countsFor(room, qid){
+  const P = room.players || {}; const A = (room.answers || {})[qid] || {}; const c = [0,0,0,0];
+  Object.entries(A).forEach(([pid,v]) => { if (P[pid] && c[v] != null) c[v]++; });
+  return c;
+}
+const DEMO_BANNER = FB_ON ? '' : `<div class="banner">🧪 <b>데모 모드</b> — Firebase 설정 전이라 <b>같은 브라우저의 탭끼리만</b> 연결돼요. 학생 휴대폰 수업은 파일 위쪽 FIREBASE_CONFIG 입력 후 가능해요. (🤖 가상 학생으로 리허설 가능)</div>`;
+
+/* ========================= 라우팅 ========================= */
+if (params.get('room')) Student(params.get('room').trim());
+else if (params.get('host')) Teacher(params.get('host').trim());
+else Landing();
+
+function Landing(){
+  $app.innerHTML = `<div class="wrap fade">${DEMO_BANNER}
+    <h1>🧭 딜레마 탐험대</h1>
+    <p class="sub">친구, 설렘, 온라인 관계 속 20가지 고민 이야기.<br>나라면 어떻게 할까? 나의 선택으로 <b>나</b>를, 친구의 선택으로 <b>다른 사람</b>을 알아가요.</p>
+    <div class="choose">
+      <button id="goT"><b>👩‍🏫 선생님 — 방 만들기</b><span class="muted">전자칠판에 QR을 띄우고 슬라이드처럼 진행해요</span></button>
+      <button id="goS"><b>🙋 학생 — 코드로 입장</b><span class="muted">칠판의 4자리 코드를 입력해요</span></button>
+    </div></div>`;
+  document.getElementById('goT').onclick = TeacherSetup;
+  document.getElementById('goS').onclick = () => {
+    $app.innerHTML = `<div class="wrap fade"><h1>🙋 입장 코드</h1><p class="sub">칠판에 보이는 4자리 숫자를 입력하세요.</p>
+      <div class="card" style="margin-top:18px"><input type="text" id="c" inputmode="numeric" maxlength="4" placeholder="예: 4821">
+      <button class="btn" id="go" style="width:100%;margin-top:12px">입장하기</button></div></div>`;
+    const go = () => { const c = document.getElementById('c').value.trim(); if (/^\d{4}$/.test(c)) location.href = studentURL(c); };
+    document.getElementById('go').onclick = go;
+    document.getElementById('c').onkeydown = e => e.key === 'Enter' && go();
+  };
+}
+
+/* ========================= 교사 (전자칠판 슬라이드) ========================= */
+function TeacherSetup(){
+  const cnt = c => Q.filter(q=>q.cat===c).length;
+  $app.innerHTML = `<div class="wrap fade">
+    <h1>👩‍🏫 방 만들기</h1><p class="sub">오늘 다룰 이야기 묶음을 고르세요.</p>
+    <div class="cats">${Object.entries(CATS).map(([k,c])=>`<label><input type="checkbox" value="${k}" checked> ${c.icon} ${c.label} <span class="muted">(${cnt(k)})</span></label>`).join('')}</div>
+    <label class="chip" style="margin-bottom:16px"><input type="checkbox" id="shuf" style="accent-color:var(--accent)"> 이야기 순서 섞기</label>
+    <p class="muted" style="margin-bottom:14px;line-height:1.6">이야기 하나는 <b>이야기 → 선택 → 결과 → 해설 공개 → 생각 나누기</b> 5장의 슬라이드로 진행돼요. → / Enter / 클리커로 넘기고, ←로 돌아가요.</p>
+    <button class="btn" id="mk" style="width:100%">방 만들기 →</button></div>`;
+  document.getElementById('mk').onclick = async () => {
+    const cats = [...document.querySelectorAll('.cats input:checked')].map(i=>i.value);
+    if (!cats.length) return alert('하나 이상 골라 주세요.');
+    let qList = Q.filter(q=>cats.includes(q.cat)).map(q=>q.id);
+    if (document.getElementById('shuf').checked) qList.sort(()=>Math.random()-.5);
+    let code;
+    for (let i=0;i<20;i++){ code = String(1000 + Math.floor(Math.random()*9000)); if (!(await DB.get('rooms/'+code))) break; }
+    await DB.set('rooms/'+code, {state:{phase:'lobby', qIndex:0, qList, createdAt:Date.now()}});
+    location.href = baseURL + '?host=' + code;
+  };
+}
+
+function Teacher(code){
+  const R = 'rooms/' + code;
+  let room = null, lastKey = '';
+  const st = () => room.state;
+  const P = () => room.players || {};
+  const curQ = () => QMAP[st().qList[st().qIndex]];
+
+  function go(phase, qIndex){
+    DB.update(R + '/state', {phase, qIndex});
+    if (phase === 'choose'){
+      const qid = st().qList[qIndex];
+      botsAnswer(qid, Object.keys(P()).filter(p => P()[p].bot));
+    }
+  }
+  function next(){
+    const s = st(); const n = s.qList.length;
+    if (s.phase === 'lobby') return go('story', 0);
+    if (s.phase === 'final') return;
+    const i = STEPS.indexOf(s.phase);
+    if (i < STEPS.length - 1) return go(STEPS[i+1], s.qIndex);
+    if (s.qIndex + 1 < n) return go('story', s.qIndex + 1);
+    go('final', s.qIndex);
+  }
+  function prev(){
+    const s = st();
+    if (s.phase === 'lobby') return;
+    if (s.phase === 'final') return go('talk', s.qList.length - 1);
+    const i = STEPS.indexOf(s.phase);
+    if (i > 0) return go(STEPS[i-1], s.qIndex);
+    if (s.qIndex > 0) return go('talk', s.qIndex - 1);
+    go('lobby', 0);
+  }
+  function addBots(){
+    const names = ['다람쥐','고래','펭귄','수달','부엉이','여우','판다','코알라','햄스터','돌고래','고슴도치','라쿤','알파카','토끼','거북이'];
+    const up = {};
+    for (let i=0;i<5;i++){ const pid='bot_'+Math.random().toString(36).slice(2,8); up[pid] = {name:'🤖'+names[Math.floor(Math.random()*names.length)], bot:true, t:Date.now()}; }
+    DB.update(R + '/players', up).then(() => { if (st().phase === 'choose') botsAnswer(curQ().id, Object.keys(up)); });
+  }
+  function botsAnswer(qid, pids){
+    pids.forEach(pid => setTimeout(() => {
+      const r = Math.random(); const idx = r<.32?0:r<.6?1:r<.83?2:3;
+      DB.set(`${R}/answers/${qid}/${pid}`, (idx + qid.charCodeAt(1)) % 4);
+    }, 500 + Math.random()*3000));
+  }
+
+  DB.on(R, v => {
+    room = v;
+    if (!room){ $app.innerHTML = `<div class="wrap center"><h1>방을 찾을 수 없어요</h1><br><button class="btn" onclick="location.href='${baseURL}'">처음으로</button></div>`; return; }
+    const key = st().phase + '|' + st().qIndex;
+    if (key !== lastKey){ lastKey = key; layout(); }
+    dynamic();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!room || /INPUT|TEXTAREA/.test(e.target.tagName) || document.getElementById('qrModal')) return;
+    if (['ArrowRight','Enter',' ','PageDown','ArrowDown'].includes(e.key)){ e.preventDefault(); next(); }
+    else if (['ArrowLeft','PageUp','ArrowUp','Backspace'].includes(e.key)){ e.preventDefault(); prev(); }
+  });
+
+  function makeQR(el, size){
+    if (typeof QRCode === 'undefined'){ el.innerHTML = `<div style="color:#111;padding:20px;max-width:${size}px;word-break:break-all">QR을 불러오지 못했어요<br>${esc(studentURL(code))}</div>`; return; }
+    new QRCode(el, {text: studentURL(code), width: size, height: size, correctLevel: QRCode.CorrectLevel.M});
+  }
+
+  /* 📱 QR코드 보기: 어느 슬라이드에서든 크게 띄워 늦게 온 학생도 입장 */
+  function openQR(){
+    if (document.getElementById('qrModal')) return;
+    const m = document.createElement('div'); m.className = 'modal'; m.id = 'qrModal';
+    m.innerHTML = `<div class="qrbox">
+      <div class="qr-left"><div id="qr2"></div></div>
+      <div class="qr-right">
+        <div class="qr-h">📱 휴대폰 카메라로<br>QR코드를 찍어 입장하세요</div>
+        <div class="qr-or">또는 접속 후 코드 입력</div>
+        <div class="bigcode">${esc(code)}</div>
+        <div class="qr-url">${esc(studentURL(code))}</div>
+        <div class="qr-cnt">👥 지금 <b id="qrCnt">${Object.keys(P()).length}</b>명 입장</div>
+        <button class="btn big" id="qrClose">✕ 닫기</button></div></div>`;
+    document.body.appendChild(m);
+    const close = () => m.remove();
+    document.getElementById('qrClose').onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    makeQR(document.getElementById('qr2'), Math.min(innerHeight*.72, innerWidth*.42, 640));
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('qrModal')?.remove(); if ((e.key === 'q' || e.key === 'Q') && !/INPUT|TEXTAREA/.test(e.target.tagName)) openQR(); }, true);
+
+  function primaryLabel(){
+    const s = st(); const last = s.qIndex + 1 >= s.qList.length;
+    return {lobby:'▶ 시작하기', story:'✋ 선택지 열기', choose:'📊 결과 보기', result:'💡 해설 공개',
+      explain:'💬 생각 나누기', talk: last ? '🏁 최종 결과' : '다음 이야기 ▶', final:''}[s.phase];
+  }
+
+  function layout(){
+    const s = st(); const n = s.qList.length;
+    const q = s.phase !== 'lobby' && s.phase !== 'final' ? curQ() : null;
+    const totalSlides = n * STEPS.length;
+    const cur = q ? s.qIndex * STEPS.length + STEPS.indexOf(s.phase) + 1 : (s.phase === 'final' ? totalSlides : 0);
+    const top = `${DEMO_BANNER}<div class="topbar">
+      <b>🧭 딜레마 탐험대</b><span class="code">${esc(code)}</span>
+      ${q ? `<span class="tag">${CATS[q.cat].icon} ${CATS[q.cat].label}</span><span class="tag">이야기 ${s.qIndex+1} / ${n}</span><span class="tag hl">${STEP_LABEL[s.phase]}</span>` : ''}
+      <span class="chip">👥 <b id="pc">0</b>명</span><span class="grow"></span>
+      ${FB_ON?'':`<button class="btn sm ghost" id="openS">학생 탭</button>`}
+      <button class="btn sm ghost" id="bots">🤖 +5</button>
+      <button class="btn sm qrbtn" id="qrBtn">📱 QR코드 보기</button>
+      <button class="btn sm ghost" id="fs">⛶</button>
+      <button class="btn sm ghost" id="home">🏠</button></div>
+      <div class="slidebar"><i style="width:${cur/totalSlides*100}%"></i></div>`;
+
+    let body = '';
+    if (s.phase === 'lobby'){
+      body = `<div class="lobby">
+        <div class="card center"><div id="qr"></div><div class="bigcode">${esc(code)}</div></div>
+        <div><div class="s-title">📱 QR을 찍고 입장하세요!</div>
+          <div class="s-text" style="margin-top:2vh"><p>정답은 없어요. <b>내 마음이 가는 쪽</b>을 솔직하게 골라요.</p>
+          <p>칠판에는 반 전체 결과만 나오고, <b>누가 무엇을 골랐는지는 보이지 않아요.</b></p></div>
+          <div class="players" id="plist"></div></div></div>`;
+    } else if (s.phase === 'story'){
+      body = `<div class="s-kicker">이야기 ${s.qIndex+1}</div><div class="s-title">${esc(q.title)}</div>
+        <div class="s-text story">${paras(q.story)}</div>`;
+    } else if (s.phase === 'choose'){
+      body = `<div class="s-q"><b>${esc(q.title)}</b> — ${esc(q.q)}</div>
+        <div class="opts">${q.o.map((o,i)=>`<div class="opt o${LETTERS[i]}"><span class="L">${LETTERS[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>
+        <div class="respond"><span><b id="ac">0</b> / <span id="pt">0</span>명 선택 완료</span><div class="progress grow"><i id="pg"></i></div></div>`;
+    } else if (s.phase === 'result'){
+      body = `<div class="s-q"><b>📊 우리 반은 이렇게 선택했어요</b></div>
+        <div class="results">${q.o.map((o,i)=>`<div class="res">
+          <span class="L" style="background:${OCOLOR[i]}">${LETTERS[i]}</span>
+          <div class="grow"><div class="res-t">${esc(o.t)}</div><div class="bar"><i id="b${i}" style="background:${OCOLOR[i]}"></i></div></div>
+          <div class="pct" id="n${i}">0%</div></div>`).join('')}</div>
+        <div class="hint">🤔 해설을 보기 전에: 왜 이런 결과가 나왔을까요?</div>`;
+    } else if (s.phase === 'explain'){
+      body = `<div class="s-q"><b>💡 해설 — 각 선택에 담긴 마음</b></div>
+        <div class="explain">${q.o.map((o,i)=>`<div class="ex" style="border-color:${OCOLOR[i]}">
+          <div class="ex-h"><span class="L" style="background:${OCOLOR[i]}">${LETTERS[i]}</span><span class="ex-t">${esc(o.t)}</span><span class="ex-n" id="n${i}"></span></div>
+          <div class="ex-chips">${typeChips(o.s)}</div>
+          <div class="ex-f">${esc(o.f)}</div></div>`).join('')}</div>`;
+    } else if (s.phase === 'talk'){
+      body = `<div class="talk">
+        <div class="tk"><div class="tk-l">🔎 다른 사람의 마음 들여다보기</div><div class="tk-x">${esc(q.look)}</div></div>
+        <div class="tk ask"><div class="tk-l">💬 함께 생각해 봐요</div><div class="tk-x big">${esc(q.ask)}</div></div></div>`;
+    } else if (s.phase === 'final'){
+      body = `<div class="s-title center">🏁 우리 반 성향 지도</div>
+        <p class="center muted" style="font-size:min(1.8vw,3vh)">각자 휴대폰에서 <b>나의 성향 리포트</b>를 확인하세요!</p>
+        <div class="classdist" id="cd"></div>
+        <p class="center" id="cmsg" style="font-size:min(2vw,3.4vh);margin-top:2.5vh;line-height:1.6"></p>`;
+    }
+    const nav = s.phase === 'final' ? `<div class="nav"><button class="btn ghost" id="prev">◀ 이전</button><span class="grow"></span></div>`
+      : `<div class="nav"><button class="btn ghost" id="prev" ${s.phase==='lobby'?'disabled':''}>◀ 이전</button><span class="grow"></span>
+         <button class="btn big ${s.phase==='result'?'reveal-btn':''}" id="primary">${primaryLabel()}</button></div>`;
+    $app.innerHTML = `<div class="board">${top}<div class="slide fade">${body}</div>${nav}</div>`;
+
+    document.getElementById('bots').onclick = addBots;
+    document.getElementById('home').onclick = () => { if (confirm('수업을 끝내고 처음 화면으로 갈까요?')) location.href = baseURL; };
+    document.getElementById('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    const os = document.getElementById('openS'); if (os) os.onclick = () => window.open(studentURL(code), '_blank');
+    document.getElementById('qrBtn').onclick = openQR;
+    const pb = document.getElementById('primary'); if (pb) pb.onclick = next;
+    document.getElementById('prev').onclick = prev;
+    if (s.phase === 'lobby') makeQR(document.getElementById('qr'), Math.min(innerHeight*.5, innerWidth*.3, 440));
+  }
+
+  function dynamic(){
+    const s = st(); const players = P(); const n = Object.keys(players).length;
+    const pc = document.getElementById('pc'); if (pc) pc.textContent = n;
+    const qc = document.getElementById('qrCnt'); if (qc) qc.textContent = n;
+    if (s.phase === 'lobby'){
+      document.getElementById('plist').innerHTML = n ? Object.values(players).map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')
+        : `<span class="muted">아직 입장한 친구가 없어요…</span>`;
+      document.getElementById('primary').textContent = `▶ 시작하기 (${n}명)`;
+    } else if (s.phase === 'choose'){
+      const a = countsFor(room, curQ().id).reduce((x,y)=>x+y,0);
+      document.getElementById('ac').textContent = a; document.getElementById('pt').textContent = n;
+      document.getElementById('pg').style.width = n ? (a/n*100)+'%' : '0';
+    } else if (s.phase === 'result' || s.phase === 'explain'){
+      const c = countsFor(room, curQ().id); const tot = c.reduce((x,y)=>x+y,0) || 1;
+      requestAnimationFrame(() => c.forEach((v,i) => {
+        const b = document.getElementById('b'+i); if (b) b.style.width = (v/tot*100)+'%';
+        const t = document.getElementById('n'+i);
+        if (t) t.innerHTML = s.phase === 'result' ? `${Math.round(v/tot*100)}%<small>${v}명</small>` : `${v}명`;
+      }));
+    } else if (s.phase === 'final'){
+      const dist = Object.fromEntries(TYPE_ORDER.map(t=>[t,0]));
+      Object.keys(players).forEach(pid => { const r = score(s.qList, answersOf(room, pid)); if (r.sum) dist[r.rank[0]]++; });
+      document.getElementById('cd').innerHTML = TYPE_ORDER.map(t => `<div class="card" style="border-color:${TYPES[t].color}66">
+        <div class="em">${TYPES[t].emoji}</div><div class="cn" style="color:${TYPES[t].color}">${TYPES[t].name}</div>
+        <div class="n">${dist[t]}명</div><div class="muted cs">${TYPES[t].strength}</div></div>`).join('');
+      const top = TYPE_ORDER.slice().sort((a,b)=>dist[b]-dist[a])[0];
+      const kinds = TYPE_ORDER.filter(t=>dist[t]>0).length;
+      document.getElementById('cmsg').innerHTML = dist[top] ? `우리 반에는 <b style="color:${TYPES[top].color}">${TYPES[top].emoji} ${TYPES[top].name}</b>${josa(TYPES[top].name,'이','가')} 가장 많고, 모두 <b>${kinds}가지</b> 성향이 함께 있어요.<br>나와 다른 선택을 한 친구에게도 그럴 만한 이유가 있어요. 🌱` : '';
+    }
+  }
+}
+
+/* ========================= 학생 (휴대폰) ========================= */
+function Student(code){
+  const R = 'rooms/' + code;
+  const PKEY = 'dilemma2_pid_' + code;
+  const noteKey = qid => `dilemma2_note_${code}_${qid}`;
+  let pid = localStorage.getItem(PKEY);
+  let room = null, lastKey = '';
+
+  DB.get(R).then(r => {
+    if (!r){ $app.innerHTML = `<div class="wrap center fade"><h1>😢 방을 찾을 수 없어요</h1><p class="sub">코드 ${esc(code)}를 다시 확인해 주세요.</p><br><button class="btn" onclick="location.href='${baseURL}'">처음으로</button></div>`; return; }
+    if (pid && r.players && r.players[pid]) return listen();
+    joinForm();
+  });
+
+  function joinForm(){
+    $app.innerHTML = `<div class="wrap fade">${DEMO_BANNER}<h1>🧭 딜레마 탐험대</h1><p class="sub">방 코드 <b>${esc(code)}</b> · 별명을 정해 주세요.</p>
+      <div class="card" style="margin-top:18px"><input type="text" id="nm" maxlength="10" placeholder="별명 (예: 12번 민준)">
+      <button class="btn" id="jn" style="width:100%;margin-top:12px">입장하기</button></div>
+      <p class="note">정답은 없어요. 내 마음이 가는 쪽을 솔직하게 골라 주세요.<br>칠판에는 반 전체 결과만 보이고, 누가 무엇을 골랐는지는 보이지 않아요.</p></div>`;
+    const go = async () => {
+      const name = document.getElementById('nm').value.trim(); if (!name) return;
+      pid = 'p_' + Math.random().toString(36).slice(2,10); localStorage.setItem(PKEY, pid);
+      await DB.set(`${R}/players/${pid}`, {name, t:Date.now()}); listen();
+    };
+    document.getElementById('jn').onclick = go;
+    document.getElementById('nm').onkeydown = e => e.key === 'Enter' && go();
+  }
+
+  function listen(){
+    DB.on(R, v => {
+      room = v; if (!room) return;
+      const s = room.state; const qid = s.qList[s.qIndex];
+      const my = answersOf(room, pid);
+      let key = s.phase + '|' + s.qIndex + '|' + (my[qid] ?? '-');
+      if (s.phase === 'explain') key += '|' + countsFor(room, qid).join(',');
+      if (key === lastKey) return; lastKey = key; render(my);
+    });
+  }
+
+  function render(my){
+    const s = room.state; const me = (room.players||{})[pid] || {name:'?'};
+    const q = QMAP[s.qList[s.qIndex]];
+    const head = `<div class="row" style="margin-bottom:8px"><span class="chip">🙋 ${esc(me.name)}</span><span class="grow"></span>
+      <span class="chip">${s.phase==='lobby'?'대기 중':s.phase==='final'?'완료':`이야기 ${s.qIndex+1}/${s.qList.length} · ${STEP_LABEL[s.phase]}`}</span></div>`;
+    const mine = q ? my[q.id] : null;
+    const myChoice = mine == null ? '' : `<div class="sopt o${LETTERS[mine]} sel" style="margin:8px 0 14px"><span class="L">${LETTERS[mine]}</span><span>${esc(q.o[mine].t)}</span></div>`;
+    let body = '';
+    if (s.phase === 'lobby'){
+      body = `<div class="card center fade" style="margin-top:30px"><div style="font-size:60px">🎒</div><h2>입장 완료!</h2>
+        <p class="sub">선생님이 시작하면 첫 이야기가 열려요.<br>전자칠판을 함께 봐 주세요 👀</p></div>`;
+    } else if (s.phase === 'story'){
+      body = `<div class="fade"><span class="tag">${CATS[q.cat].icon} ${CATS[q.cat].label}</span>
+        <h2 style="margin:12px 0 10px;font-size:23px">${esc(q.title)}</h2>
+        <div class="card stxt">${paras(q.story)}</div>
+        <p class="note">📖 천천히 읽으며 "나라면?" 생각해 보세요. 곧 선택지가 열려요.</p></div>`;
+    } else if (s.phase === 'choose'){
+      body = `<div class="fade"><details class="card" style="padding:14px"><summary style="font-weight:700">📖 ${esc(q.title)} (이야기 다시 보기)</summary><div class="stxt" style="margin-top:10px">${paras(q.story)}</div></details>
+        <div class="sq">${esc(q.q)}</div>
+        <div class="sopts ${mine!=null?'chosen':''}">${q.o.map((o,i)=>`<button class="sopt o${LETTERS[i]} ${mine===i?'sel':''}" data-i="${i}"><span class="L">${LETTERS[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+        <p class="note">${mine!=null?'✅ 선택했어요! 선생님이 결과를 열기 전까지는 바꿀 수 있어요.':'정답은 없어요. 내 마음이 가는 쪽을 골라요.'}</p></div>`;
+    } else if (s.phase === 'result'){
+      body = `<div class="fade">${mine==null?`<div class="card center"><h2>⏳ 이번엔 선택하지 못했어요</h2><p class="sub">칠판으로 친구들의 선택을 함께 봐요.</p></div>`
+        : `<p class="muted">나의 선택</p>${myChoice}<div class="card center"><div style="font-size:44px">📊</div><p style="font-size:18px;line-height:1.6">칠판에서 반 친구들의 선택을 확인해요.<br><b>해설은 선생님이 공개할 때</b> 열려요!</p></div>`}</div>`;
+    } else if (s.phase === 'explain'){
+      if (mine == null) body = `<div class="card center fade"><h2>💡 해설 공개!</h2><p class="sub">이번엔 선택하지 않았어요. 칠판의 해설을 함께 읽어 봐요.</p></div>`;
+      else {
+        const same = countsFor(room, q.id)[mine];
+        body = `<div class="feedback"><p class="muted">나의 선택</p>${myChoice}
+          <div class="card"><h3 style="font-size:19px;margin-bottom:10px">💡 이 선택을 한 너는…</h3>
+            <p style="font-size:18px;line-height:1.65;word-break:keep-all">${esc(q.o[mine].f)}</p>
+            <div style="margin-top:12px">${typeChips(q.o[mine].s)}</div></div>
+          <p class="center" style="margin-top:14px">🙌 우리 반에서 <b>${same}명</b>이 같은 선택을 했어요</p></div>`;
+      }
+    } else if (s.phase === 'talk'){
+      const saved = localStorage.getItem(noteKey(q.id)) || '';
+      body = `<div class="fade">
+        <div class="card"><h3 style="font-size:17px">🔎 다른 사람의 마음 들여다보기</h3><p class="stxt" style="margin-top:8px">${esc(q.look)}</p></div>
+        <div class="card" style="margin-top:12px;border-color:var(--accent)"><h3 style="font-size:17px">💬 함께 생각해 봐요</h3><p style="font-size:19px;font-weight:700;line-height:1.6;margin-top:8px;word-break:keep-all">${esc(q.ask)}</p></div>
+        <div class="card" style="margin-top:12px"><h3 style="font-size:16px">✏️ 나의 생각 한 줄 <span class="muted" style="font-weight:400;font-size:13px">(내 폰에만 저장돼요)</span></h3>
+          <textarea id="note" rows="3" placeholder="떠오른 생각을 자유롭게 적어 보세요">${esc(saved)}</textarea></div></div>`;
+    } else if (s.phase === 'final'){
+      body = report(my);
+    }
+    $app.innerHTML = `<div class="wrap">${head}${body}</div>`;
+    const si = document.getElementById('saveImg'); if (si) si.onclick = () => saveReport('png', my, me);
+    const sp = document.getElementById('savePdf'); if (sp) sp.onclick = () => saveReport('pdf', my, me);
+    const oa = document.getElementById('openAll');
+    if (oa) oa.onclick = () => { const all = [...document.querySelectorAll('.rv')]; const open = !all.every(d=>d.open); all.forEach(d=>d.open=open); oa.textContent = open ? '모두 접기' : '모두 펼치기'; };
+    const ta = document.getElementById('note');
+    if (ta) ta.oninput = () => localStorage.setItem(noteKey(q.id), ta.value);
+    document.querySelectorAll('.sopts .sopt').forEach(b => b.onclick = () => {
+      if (room.state.phase !== 'choose') return;
+      DB.set(`${R}/answers/${room.state.qList[room.state.qIndex]}/${pid}`, +b.dataset.i);
+      if (navigator.vibrate) navigator.vibrate(30);
+    });
+  }
+
+  /* ===== 💾 내 해설 저장 (그림 / PDF) ===== */
+  function loadScript(src){
+    return new Promise((ok, no) => {
+      if ([...document.scripts].some(x => x.src === src)) return ok();
+      const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('load'));
+      document.head.appendChild(el);
+    });
+  }
+  function exportHTML(my, me){
+    const s = room.state; const r = score(s.qList, my);
+    const t1 = TYPES[r.rank[0]], t2 = TYPES[r.rank[1]];
+    const d = new Date(); const date = `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
+    const chips = o => Object.keys(o).sort((a,b)=>o[b]-o[a]).map(k=>`<span class="xchip" style="background:${TYPES[k].color}">${TYPES[k].emoji} ${TYPES[k].name}</span>`).join('');
+    return `<div class="xb xhead"><div class="xt">🧭 딜레마 탐험대 · 나의 해설 노트</div><div class="xm">${esc(me.name)} · ${date}</div></div>
+      <div class="xb xtype" style="border-color:${t1.color}"><div class="xe">${t1.emoji}</div><div>
+        <div class="xn" style="color:${t1.color}">${t1.name}</div><div class="xs">+ ${t2.emoji} ${t2.name}의 모습도 함께</div>
+        <p>${t1.desc}</p><p>💪 <b>강점</b> · ${t1.strength}</p><p>👀 <b>친구들 눈에 비친 나</b> · ${t1.seen}</p><p>🌱 <b>성장 팁</b> · ${t1.tip}</p></div></div>
+      <div class="xb xbox"><div class="xh">📊 나의 성향 비율</div>${r.rank.map(k=>{const p=r.sum?Math.round(r.total[k]/r.sum*100):0;
+        return `<div class="xbar"><span>${TYPES[k].emoji} ${TYPES[k].name}</span><div><i style="width:${p}%;background:${TYPES[k].color}"></i></div><b>${p}%</b></div>`}).join('')}</div>
+      <div class="xb xbox"><div class="xh">🧩 관계에 따라 달라지는 나</div>${Object.keys(CATS).filter(c=>r.byCat[c]).map(c=>`<p>${CATS[c].icon} <b>${CATS[c].label}</b>에서 나는 ${TYPES[r.byCat[c]].emoji} ${TYPES[r.byCat[c]].short}</p>`).join('')}
+        <p style="margin-top:8px">🤝 ${t1.with}</p></div>
+      <div class="xsec">📝 나의 선택과 해설</div>
+      ${s.qList.map((qid,i)=>{ const q=QMAP[qid]; const a=my[qid]; const note=localStorage.getItem(noteKey(qid));
+        if (a==null) return `<div class="xb xq"><div class="xqh"><span class="xno">${i+1}</span>${CATS[q.cat].icon} ${esc(q.title)}<span class="xmiss">미선택</span></div></div>`;
+        return `<div class="xb xq"><div class="xqh"><span class="xno">${i+1}</span>${CATS[q.cat].icon} ${esc(q.title)}<span class="xl" style="background:${['#ff5d73','#3d9bff','#22b97a','#f29d0a'][a]}">${LETTERS[a]}</span></div>
+          <div class="xc">나의 선택 · ${esc(q.o[a].t)}</div><p>💡 ${esc(q.o[a].f)}</p><div>${chips(q.o[a].s)}</div>
+          <p class="xlook">🔎 ${esc(q.look)}</p><p class="xask">💬 ${esc(q.ask)}</p>${note&&note.trim()?`<p class="xnote">✏️ 나의 생각: ${esc(note)}</p>`:''}</div>`; }).join('')}
+      <div class="xb xfoot">이 결과는 놀이로 알아보는 성향이에요. 상황과 기분에 따라 얼마든지 달라질 수 있고, 모든 성향에는 저마다의 멋진 점이 있어요.</div>`;
+  }
+  async function saveReport(kind, my, me){
+    const btn = document.getElementById(kind === 'png' ? 'saveImg' : 'savePdf'); const label = btn.textContent;
+    btn.disabled = true; btn.textContent = '⏳ 만드는 중…';
+    const box = document.createElement('div'); box.className = 'xport'; box.innerHTML = exportHTML(my, me);
+    document.body.appendChild(box);
+    try {
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      if (kind === 'pdf') await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const scale = Math.min(2, Math.sqrt(15e6 / (box.offsetWidth * box.offsetHeight)));
+      const canvas = await html2canvas(box, {scale, backgroundColor:'#ffffff', useCORS:true, logging:false});
+      const fname = `딜레마탐험대_${(me.name||'나').replace(/[^\w가-힣]/g,'')}`;
+      if (kind === 'png'){
+        canvas.toBlob(b => deliver(b, fname + '.png', 'image/png', canvas.toDataURL('image/png')), 'image/png');
+      } else {
+        const {jsPDF} = window.jspdf; const pdf = new jsPDF({unit:'mm', format:'a4'});
+        const k = canvas.width / box.offsetWidth; const pageH = Math.floor(canvas.width * 297 / 210);
+        const ends = [...box.querySelectorAll('.xb')].map(el => Math.round((el.offsetTop + el.offsetHeight + 8) * k));
+        let y = 0, first = true;
+        while (y < canvas.height - 2){
+          let end = Math.max(...ends.filter(e => e > y && e - y <= pageH), 0);
+          if (end <= y) end = Math.min(y + pageH, canvas.height);
+          const c = document.createElement('canvas'); c.width = canvas.width; c.height = end - y;
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(canvas, 0, -y);
+          if (!first) pdf.addPage(); first = false;
+          pdf.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, 210, (end - y) * 210 / canvas.width);
+          y = end;
+        }
+        deliver(pdf.output('blob'), fname + '.pdf', 'application/pdf');
+      }
+    } catch(e){
+      alert('저장 도구를 불러오지 못했어요. 인터넷 연결을 확인하거나, 화면을 캡처해 주세요.');
+    } finally { box.remove(); btn.disabled = false; btn.textContent = label; }
+  }
+  function deliver(blob, fname, type, dataURL){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    const file = new File([blob], fname, {type});
+    const canShare = navigator.canShare && navigator.canShare({files:[file]});
+    const m = document.createElement('div'); m.className = 'modal savemodal';
+    m.innerHTML = `<div class="card" style="max-width:420px;width:92vw;max-height:90vh;overflow:auto">
+      <h3 style="font-size:19px">✅ 저장 파일을 만들었어요</h3>
+      <p class="muted" style="margin:8px 0 12px;line-height:1.6;font-size:14px">다운로드가 시작되지 않았다면 아래 버튼을 눌러 주세요.${type==='image/png'?'<br>아이폰은 그림을 <b>길게 눌러 "사진에 저장"</b>해도 돼요.':''}</p>
+      ${dataURL ? `<img src="${dataURL}" style="width:100%;border-radius:10px;margin-bottom:12px">` : ''}
+      <div style="display:grid;gap:8px">
+        ${canShare ? `<button class="btn" id="shareF">📤 공유 · 사진/파일에 저장</button>` : ''}
+        <a class="btn ghost" href="${url}" download="${fname}" style="text-align:center;text-decoration:none;color:#fff">⬇️ 다시 다운로드</a>
+        <button class="btn ghost" id="closeS">닫기</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('#closeS').onclick = () => m.remove();
+    const sh = m.querySelector('#shareF'); if (sh) sh.onclick = () => navigator.share({files:[file], title:'딜레마 탐험대 나의 해설'}).catch(()=>{});
+  }
+
+  function report(my){
+    const s = room.state; const r = score(s.qList, my);
+    if (!r.sum) return `<div class="card center"><h2>선택한 이야기가 없어요</h2></div>`;
+    const t1 = TYPES[r.rank[0]], t2 = TYPES[r.rank[1]], tLow = TYPES[r.rank[5]];
+    return `<div class="fade"><div class="savebar"><button class="btn" id="saveImg">🖼️ 그림으로 저장</button><button class="btn" id="savePdf">📄 PDF로 저장</button></div>
+      <p class="center muted" style="margin-top:8px">나의 성향 리포트</p>
+      <div class="myType">${t1.emoji}</div>
+      <h2 class="center" style="font-size:28px;color:${t1.color}">${t1.name}</h2>
+      <p class="center" style="margin-top:6px">+ ${t2.emoji} ${t2.name}의 모습도 함께 있어요</p>
+      <div class="card" style="margin-top:16px"><p style="line-height:1.7;font-size:16px;word-break:keep-all">${t1.desc}</p>
+        <p style="margin-top:10px">💪 <b>나의 강점</b> · ${t1.strength}</p>
+        <p style="margin-top:6px;line-height:1.6">👀 <b>친구들 눈에 비친 나</b> · ${t1.seen}</p>
+        <p style="margin-top:6px;line-height:1.6">🌱 <b>성장 팁</b> · ${t1.tip}</p></div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:17px;margin-bottom:6px">📊 나의 성향 비율</h3>
+        ${r.rank.map(k=>{const p=Math.round(r.total[k]/r.sum*100);return `<div class="tbar"><span>${TYPES[k].emoji} ${TYPES[k].name}</span>
+          <div class="bar"><i style="width:${p}%;background:${TYPES[k].color}"></i></div><span>${p}%</span></div>`}).join('')}</div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:17px">🧩 관계에 따라 달라지는 나</h3><div class="ctx">
+        ${Object.keys(CATS).filter(c=>r.byCat[c]).map(c=>`<div>${CATS[c].icon} <b>${CATS[c].label}</b>에서 나는 ${TYPES[r.byCat[c]].emoji} <b>${TYPES[r.byCat[c]].short}</b></div>`).join('')}
+      </div></div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:17px">🤝 나와 다른 친구를 이해하는 법</h3>
+        <p style="line-height:1.65;margin-top:8px;word-break:keep-all">${t1.with}</p>
+        <p style="line-height:1.65;margin-top:8px;word-break:keep-all">나에게 가장 적게 나온 성향은 <b>${tLow.emoji} ${tLow.name}</b>이에요. 이런 친구는 ${tLow.desc.replace(/요\.$/,'요.')} 나와 달라서 오히려 배울 점이 많아요.</p></div>
+      <div class="card" style="margin-top:14px"><div class="row"><h3 style="font-size:17px" class="grow">📝 나의 선택 다시 보기</h3>
+        <button class="btn sm ghost" id="openAll">모두 펼치기</button></div>
+        <p class="muted" style="font-size:13px;margin:6px 0 4px">이야기마다 내가 고른 답과 그 선택에 담긴 마음이에요.</p>
+        <div class="review">${s.qList.map((qid,i) => {
+          const q = QMAP[qid]; const a = my[qid]; const note = localStorage.getItem(noteKey(qid));
+          if (a == null) return `<details class="rv"><summary><span class="rv-n">${i+1}</span><span class="grow">${esc(q.title)}</span><span class="muted">미선택</span></summary>
+            <div class="rv-b"><p class="muted">이 이야기에서는 선택하지 않았어요.</p></div></details>`;
+          return `<details class="rv"><summary><span class="rv-n">${i+1}</span><span class="grow">${CATS[q.cat].icon} ${esc(q.title)}</span><span class="L rv-l o${LETTERS[a]}">${LETTERS[a]}</span></summary>
+            <div class="rv-b"><div class="rv-c"><b>나의 선택</b> · ${esc(q.o[a].t)}</div>
+              <p class="rv-f">💡 ${esc(q.o[a].f)}</p><div>${typeChips(q.o[a].s)}</div>
+              <p class="rv-look">🔎 ${esc(q.look)}</p>
+              ${note && note.trim() ? `<p class="rv-note">✏️ 나의 생각: ${esc(note)}</p>` : ''}</div></details>`;
+        }).join('')}</div></div>
+      <p class="note">📸 화면을 캡처해서 간직해도 좋아요.<br>이 결과는 놀이로 알아보는 성향이에요. 상황과 기분에 따라 얼마든지 달라질 수 있고, 모든 성향에는 저마다의 멋진 점이 있어요.</p></div>`;
+  }
+}
+
+</script>
+</body>
+</html>
